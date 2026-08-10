@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Entorno Virtual Química I.E.T. San José</title>
+    <!-- Librerías externas -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Archivos propios -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <img src="logo.png" alt="Escudo IET San José" id="headerLogo" onerror="this.style.display='none'">
+        <h1 id="headerTitulo">ENTORNO VIRTUAL SJ</h1>
+        <p id="headerSubtitulo">I.E.T. San José - Fresno Tolima</p>
+    </header>
+
+    <!-- MENÚ DINÁMICO -->
+    <div class="menu-grid" id="menuGrid"></div>
+
+    <!-- MODALES EXISTENTES -->
+    <div class="modal" id="modalAnuncios">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="close-btn" onclick="cerrarAnuncios()"><i class="fas fa-times"></i></div>
+            <h2><i class="fas fa-bullhorn"></i> Anuncios y Novedades</h2>
+            <p class="small-note">Mantente al día con las últimas noticias de la clase.</p>
+            <div id="anunciosContainer" style="display:flex; flex-direction:column; gap:15px; margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="modalRecursosExternos">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="close-btn" onclick="cerrarRecursosExternos()"><i class="fas fa-times"></i></div>
+            <h2><i class="fas fa-globe"></i> Recursos Externos</h2>
+            <p class="small-note">Herramientas digitales adicionales para complementar tu aprendizaje.</p>
+            <div id="recursosExternosContainer" style="display:flex;flex-direction:column;gap:15px;margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="modalCredenciales">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="close-btn" onclick="cerrarCredenciales()"><i class="fas fa-times"></i></div>
+            <h2><i class="fas fa-id-card"></i> Tus Credenciales</h2>
+            <p class="small-note">Puedes consultar tu ZipGrade ID si no lo recuerdas, o buscar directamente tu contraseña.</p>
+            <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; margin-bottom: 20px; border-left: 4px solid #1e90ff;">
+                <h4 style="color: #1e90ff; margin-bottom: 10px;">1. ¿Olvidaste tu Código ZipGrade?</h4>
+                <input type="text" id="inputBuscarApellidos" placeholder="Escribe tus apellidos (Ej: PEREZ BEJARANO)">
+                <button onclick="buscarSoloZipGrade()" style="background: #1e90ff; color: white; width: 100%;"><i class="fas fa-search"></i> Buscar mi Código ZipGrade</button>
+            </div>
+            <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; border-left: 4px solid var(--amarillo);">
+                <h4 style="color: var(--amarillo); margin-bottom: 10px;">2. Consultar Contraseña</h4>
+                <input type="text" id="inputZipGrade" placeholder="Código ZipGrade ID (Ej: 112342026)">
+                <input type="text" id="inputApellido" placeholder="Tu Primer Apellido (Ej: PEREZ)">
+                <button onclick="buscarContrasena()" style="width: 100%;"><i class="fas fa-key"></i> Revelar Contraseña</button>
+            </div>
+            <div id="resultadosCredenciales" style="max-height: 400px; overflow-y: auto; margin-top: 20px;"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="modalLabs">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="close-btn" onclick="cerrarLabs()"><i class="fas fa-times"></i></div>
+            <h2>Laboratorio Virtual SJ</h2>
+            <div id="labsContainer" style="display:flex;flex-direction:column;gap:15px;margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="modalEncuesta">
+        <div class="modal-content">
+            <div class="close-btn" onclick="cerrarEncuesta()"><i class="fas fa-times"></i></div>
+            <h2>Encuesta a Estudiantes (Anexo 3 - MEN)</h2>
+            <p class="small-note">Por favor responda con la mayor objetividad. Esta encuesta se guardará automáticamente.</p>
+            <form id="formEncuesta">
+                <h3>Datos generales</h3>
+                <div class="question" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                    <div><label>Establecimiento:</label><input type="text" id="establecimiento" value="I.E.T. San José" required></div>
+                    <div><label>Jornada:</label><input type="text" id="jornada" placeholder="Ej. Mañana" required></div>
+                    <div><label>Grado y curso:</label><input type="text" id="grado" placeholder="Ej. 10-1" required></div>
+                    <div><label>Fecha:</label><input type="date" id="fecha" required></div>
+                    <div><label>Asignatura:</label><input type="text" id="asignatura" placeholder="Ej. Química" required></div>
+                </div>
+                <div class="question">
+                    <h4>1. El profesor entregó el programa de la asignatura al inicio del curso</h4>
+                    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                        <label style="flex:1"><input type="radio" name="q1" value="Sí" required> Sí</label>
+                        <label style="flex:1"><input type="radio" name="q1" value="No"> No</label>
+                    </div>
+                </div>
+                <h3>EL PROFESOR</h3>
+                <!-- Las preguntas 2 a 19 se generan dinámicamente -->
+                <div id="preguntasEncuesta"></div>
+                <h3>20. ¿Cuáles de los siguientes recursos usa el profesor para desarrollar sus clases?</h3>
+                <div class="question" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px;">
+                    <label><input type="checkbox" class="recursos" value="Tablero"> Tablero</label>
+                    <label><input type="checkbox" class="recursos" value="Películas y videos"> Películas y videos</label>
+                    <label><input type="checkbox" class="recursos" value="Láminas y gráficos"> Láminas y otros materiales gráficos</label>
+                    <label><input type="checkbox" class="recursos" value="Computadores"> Computadores</label>
+                    <label><input type="checkbox" class="recursos" value="Diapositivas"> Diapositivas o acetatos</label>
+                    <label><input type="checkbox" class="recursos" value="Música"> Música</label>
+                    <label><input type="checkbox" class="recursos" value="Libros"> Libros de texto</label>
+                    <label><input type="checkbox" class="recursos" value="Laboratorios"> Laboratorios</label>
+                    <label><input type="checkbox" class="recursos" value="Software"> Programas computarizados</label>
+                    <label><input type="checkbox" class="recursos" value="Mapas"> Mapas</label>
+                    <label><input type="checkbox" class="recursos" value="Otros"> Otros</label>
+                </div>
+                <div style="margin-top:30px; text-align: right;">
+                    <button type="submit" class="submit" style="width: 100%; padding: 15px; font-size: 1.1rem;"><i class="fas fa-paper-plane"></i> Enviar Encuesta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="modalLogin">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="close-btn" onclick="cerrarLogin()"><i class="fas fa-times"></i></div>
+            <h2 style="text-align: center;">Ingreso Panel</h2>
+            <input type="email" id="email" placeholder="Correo Administrativo">
+            <input type="password" id="password" placeholder="Contraseña">
+            <div style="margin-top:20px;">
+                <button onclick="login()" style="width: 100%;"><i class="fas fa-sign-in-alt"></i> Ingresar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modalPanel">
+        <div class="modal-content">
+            <div class="close-btn" onclick="cerrarPanel()"><i class="fas fa-times"></i></div>
+            <h2><i class="fas fa-chart-bar"></i> Panel Estadístico</h2>
+            <div class="filter-bar">
+                <button onclick="logout()" class="btn-danger"><i class="fas fa-power-off"></i> Salir</button>
+                <button onclick="abrirAdminDashboard()" class="btn-admin"><i class="fas fa-cog"></i> Administrar Dashboard</button>
+                <div style="flex-grow: 1;"></div>
+                <label style="margin:0; font-weight: 500;">Grado:</label>
+                <select id="filtroGrado"><option value="">Todos</option></select>
+                <label style="margin:0; font-weight: 500;">Asignatura:</label>
+                <select id="filtroAsignatura"><option value="">Todas</option></select>
+                <button onclick="aplicarFiltros()"><i class="fas fa-filter"></i> Filtrar</button>
+                <button onclick="exportarExcel()" class="btn-excel"><i class="fas fa-file-excel"></i> Excel</button>
+                <button onclick="exportarPDF()" class="btn-pdf"><i class="fas fa-file-pdf"></i> Informe PDF</button>
+            </div>
+            <div id="areaImprimir">
+                <div class="stats-grid">
+                    <div class="stat-box"><h3>Total Encuestas</h3><span id="totalEncuestas">0</span></div>
+                    <div class="stat-box"><h3>Promedio General</h3><span id="promedioGeneral">0.00</span></div>
+                </div>
+                <div class="chart-container"><canvas id="graficoGeneral"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADMINISTRACIÓN DEL DASHBOARD -->
+    <div class="modal" id="modalAdmin">
+        <div class="modal-content" style="max-width: 950px;">
+            <div class="close-btn" onclick="cerrarAdminDashboard()"><i class="fas fa-times"></i></div>
+            <h2><i class="fas fa-cog"></i> Administración del Dashboard</h2>
+            <p class="small-note">Configura los botones del menú principal, anuncios, laboratorios, modales personalizados y apariencia. Los cambios se guardan automáticamente en tu navegador.</p>
+
+            <!-- Pestañas -->
+            <div class="admin-tabs">
+                <div class="admin-tab active" onclick="switchAdminTab('botones')"><i class="fas fa-th-large"></i> Botones Menú</div>
+                <div class="admin-tab" onclick="switchAdminTab('anuncios')"><i class="fas fa-bullhorn"></i> Anuncios</div>
+                <div class="admin-tab" onclick="switchAdminTab('labs')"><i class="fas fa-flask"></i> Labs / Recursos</div>
+                <div class="admin-tab" onclick="switchAdminTab('modales')"><i class="fas fa-window-maximize"></i> Modales Personalizados</div>
+                <div class="admin-tab" onclick="switchAdminTab('apariencia')"><i class="fas fa-palette"></i> Apariencia</div>
+            </div>
+
+            <!-- TAB: Botones del Menú Principal -->
+            <div class="admin-tab-content active" id="tab-botones">
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px; align-items:center;">
+                    <button onclick="agregarNuevoBoton()" style="background:#2ed573; color:#000;"><i class="fas fa-plus-circle"></i> Agregar Botón</button>
+                    <button onclick="resetearBotones()" class="btn-outline btn-sm"><i class="fas fa-undo"></i> Restaurar Predeterminados</button>
+                    <span class="small-note" style="margin:0;">Total: <strong id="contadorBotones">0</strong> botones</span>
+                </div>
+                <div id="listaBotonesAdmin"></div>
+                <h4 style="margin-top:20px; color:#ddd;">📱 Vista Previa del Menú</h4>
+                <div class="preview-mini" id="previewMiniMenu"></div>
+            </div>
+
+            <!-- TAB: Anuncios -->
+            <div class="admin-tab-content" id="tab-anuncios">
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px;">
+                    <button onclick="agregarNuevoAnuncio()" style="background:#2ed573; color:#000;"><i class="fas fa-plus-circle"></i> Agregar Anuncio</button>
+                    <button onclick="resetearAnuncios()" class="btn-outline btn-sm"><i class="fas fa-undo"></i> Restaurar Predeterminados</button>
+                </div>
+                <div id="listaAnunciosAdmin"></div>
+            </div>
+
+            <!-- TAB: Laboratorios y Recursos Externos -->
+            <div class="admin-tab-content" id="tab-labs">
+                <h3 style="margin-top:0;">🧪 Laboratorios (modal Labs)</h3>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px;">
+                    <button onclick="agregarNuevoLab()" style="background:#2ed573; color:#000;"><i class="fas fa-plus-circle"></i> Agregar Laboratorio</button>
+                    <button onclick="resetearLabs()" class="btn-outline btn-sm"><i class="fas fa-undo"></i> Restaurar Labs</button>
+                </div>
+                <div id="listaLabsAdmin"></div>
+                <h3 style="margin-top:25px;">🌐 Recursos Externos</h3>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px;">
+                    <button onclick="agregarNuevoRecursoExterno()" style="background:#2ed573; color:#000;"><i class="fas fa-plus-circle"></i> Agregar Recurso</button>
+                    <button onclick="resetearRecursosExternos()" class="btn-outline btn-sm"><i class="fas fa-undo"></i> Restaurar Recursos</button>
+                </div>
+                <div id="listaRecursosExternosAdmin"></div>
+            </div>
+
+            <!-- TAB: Modales Personalizados -->
+            <div class="admin-tab-content" id="tab-modales">
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px;">
+                    <button onclick="agregarNuevoModalPersonalizado()" style="background:#2ed573; color:#000;"><i class="fas fa-plus-circle"></i> Crear Modal Personalizado</button>
+                    <button onclick="resetearModalesPersonalizados()" class="btn-outline btn-sm"><i class="fas fa-undo"></i> Eliminar todos</button>
+                </div>
+                <div id="listaModalesPersonalizadosAdmin"></div>
+                <p class="small-note" style="margin-top:10px;">Los modales que crees aquí podrán ser vinculados a los botones del menú principal (seleccionando "Abrir Modal Personalizado" en el editor del botón).</p>
+            </div>
+
+            <!-- TAB: Apariencia -->
+            <div class="admin-tab-content" id="tab-apariencia">
+                <h3 style="margin-top:0;">🎨 Personalización Visual</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                    <div>
+                        <label>Título del Header</label>
+                        <input type="text" id="cfgHeaderTitulo" placeholder="ENTORNO VIRTUAL SJ" onchange="guardarApariencia()">
+                    </div>
+                    <div>
+                        <label>Subtítulo del Header</label>
+                        <input type="text" id="cfgHeaderSubtitulo" placeholder="I.E.T. San José - Fresno Tolima" onchange="guardarApariencia()">
+                    </div>
+                </div>
+                <div class="color-picker-row" style="margin-top:15px;">
+                    <label>Color Verde Principal <input type="color" id="cfgColorVerde" onchange="guardarApariencia()"></label>
+                    <label>Color Amarillo <input type="color" id="cfgColorAmarillo" onchange="guardarApariencia()"></label>
+                    <label>Color Verde Claro <input type="color" id="cfgColorVerdeClaro" onchange="guardarApariencia()"></label>
+                </div>
+                <button onclick="resetearApariencia()" class="btn-outline btn-sm" style="margin-top:15px;"><i class="fas fa-undo"></i> Restaurar Apariencia Predeterminada</button>
+                <p class="small-note" style="margin-top:10px;">Los cambios de color se aplican al instante. Se guardan en tu navegador.</p>
+            </div>
+
+            <!-- Botón global de guardado y exportación -->
+            <div style="margin-top:25px; padding-top:15px; border-top:1px solid var(--borde); display:flex; gap:10px; flex-wrap:wrap;">
+                <button onclick="guardarTodoYRefrescar()" style="background:var(--amarillo); color:#000;"><i class="fas fa-save"></i> Guardar Todo y Refrescar Página</button>
+                <button onclick="exportarConfiguracion()" class="btn-outline btn-sm"><i class="fas fa-download"></i> Exportar Configuración</button>
+                <button onclick="importarConfiguracion()" class="btn-outline btn-sm"><i class="fas fa-upload"></i> Importar Configuración</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar/crear un botón individual -->
+    <div class="modal" id="modalEditorBoton">
+        <div class="modal-content" style="max-width: 550px;">
+            <div class="close-btn" onclick="cerrarEditorBoton()"><i class="fas fa-times"></i></div>
+            <h2 id="editorBotonTitulo">Editar Botón</h2>
+            <input type="hidden" id="editorBotonId">
+            <label>Título del Botón</label>
+            <input type="text" id="editorBotonTituloInput" placeholder="Ej: Laboratorio Virtual">
+            <label>Descripción</label>
+            <input type="text" id="editorBotonDesc" placeholder="Texto descriptivo corto">
+            <label>Icono (clase Font Awesome)</label>
+            <input type="text" id="editorBotonIcono" placeholder="Ej: fas fa-flask">
+            <p class="small-note" style="margin-top:-8px;">Puedes buscar iconos en <a href="https://fontawesome.com/icons" target="_blank" style="color:#ffc926;">FontAwesome</a></p>
+            <label>Tipo de Acción</label>
+            <select id="editorBotonTipo" onchange="toggleEditorBotonCampos()">
+                <option value="modal">Abrir Modal Interno</option>
+                <option value="link">Abrir Enlace Externo</option>
+                <option value="customModal">Abrir Modal Personalizado</option>
+            </select>
+            <div id="editorBotonModalSelect">
+                <label>Modal a Abrir</label>
+                <select id="editorBotonModalId">
+                    <option value="modalLabs">Laboratorios</option>
+                    <option value="modalAnuncios">Anuncios</option>
+                    <option value="modalCredenciales">Credenciales</option>
+                    <option value="modalEncuesta">Encuesta</option>
+                    <option value="modalLogin">Panel Estadístico (Login)</option>
+                    <option value="modalRecursosExternos">Recursos Externos</option>
+                </select>
+            </div>
+            <div id="editorBotonLinkDiv" style="display:none;">
+                <label>URL / Enlace</label>
+                <input type="url" id="editorBotonLink" placeholder="https://...">
+            </div>
+            <div id="editorBotonCustomModalDiv" style="display:none;">
+                <label>Modal Personalizado</label>
+                <select id="editorBotonCustomModalId"></select>
+            </div>
+            <label>
+                <input type="checkbox" id="editorBotonAlerta"> Mostrar indicador de alerta (punto rojo)
+            </label>
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button onclick="guardarEdicionBoton()" style="background:#2ed573; color:#000; flex:1;"><i class="fas fa-check"></i> Guardar Botón</button>
+                <button onclick="cerrarEditorBoton()" class="btn-outline" style="flex:1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar/crear un anuncio -->
+    <div class="modal" id="modalEditorAnuncio">
+        <div class="modal-content" style="max-width: 550px;">
+            <div class="close-btn" onclick="cerrarEditorAnuncio()"><i class="fas fa-times"></i></div>
+            <h2 id="editorAnuncioTitulo">Editar Anuncio</h2>
+            <input type="hidden" id="editorAnuncioId">
+            <label>Título del Anuncio</label>
+            <input type="text" id="editorAnuncioTituloInput" placeholder="Ej: ¡Nuevo Laboratorio!">
+            <label>Contenido / Descripción</label>
+            <textarea id="editorAnuncioContenido" placeholder="Texto del anuncio..."></textarea>
+            <label>Color del Borde Izquierdo</label>
+            <input type="color" id="editorAnuncioColor" value="#2ed573">
+            <label>Enlace (opcional)</label>
+            <input type="url" id="editorAnuncioLink" placeholder="https://...">
+            <label>Texto del Botón (si hay enlace)</label>
+            <input type="text" id="editorAnuncioBtnTexto" placeholder="Ej: Ingresar al Laboratorio">
+            <label>Etiqueta pequeña (opcional)</label>
+            <input type="text" id="editorAnuncioEtiqueta" placeholder="Ej: ¡Nuevo Recurso!">
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button onclick="guardarEdicionAnuncio()" style="background:#2ed573; color:#000; flex:1;"><i class="fas fa-check"></i> Guardar Anuncio</button>
+                <button onclick="cerrarEditorAnuncio()" class="btn-outline" style="flex:1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar/crear un lab o recurso externo -->
+    <div class="modal" id="modalEditorLabRecurso">
+        <div class="modal-content" style="max-width: 550px;">
+            <div class="close-btn" onclick="cerrarEditorLabRecurso()"><i class="fas fa-times"></i></div>
+            <h2 id="editorLabRecursoTitulo">Editar Elemento</h2>
+            <input type="hidden" id="editorLabRecursoId">
+            <input type="hidden" id="editorLabRecursoTipo">
+            <label>Título</label>
+            <input type="text" id="editorLabRecursoTituloInput" placeholder="Ej: Tabla Periódica">
+            <label>Descripción</label>
+            <input type="text" id="editorLabRecursoDesc" placeholder="Texto descriptivo">
+            <label>Icono (clase Font Awesome)</label>
+            <input type="text" id="editorLabRecursoIcono" placeholder="Ej: fas fa-table">
+            <label>Enlace</label>
+            <input type="url" id="editorLabRecursoLink" placeholder="https://...">
+            <label>Color del Icono (opcional, ej: #2ed573)</label>
+            <input type="text" id="editorLabRecursoColorIcono" placeholder="Dejar vacío para color por defecto">
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button onclick="guardarEdicionLabRecurso()" style="background:#2ed573; color:#000; flex:1;"><i class="fas fa-check"></i> Guardar</button>
+                <button onclick="cerrarEditorLabRecurso()" class="btn-outline" style="flex:1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar/crear un modal personalizado -->
+    <div class="modal" id="modalEditorModalPersonalizado">
+        <div class="modal-content" style="max-width: 550px;">
+            <div class="close-btn" onclick="cerrarEditorModalPersonalizado()"><i class="fas fa-times"></i></div>
+            <h2 id="editorModalPersonalizadoTitulo">Editar Modal Personalizado</h2>
+            <input type="hidden" id="editorModalPersonalizadoId">
+            <label>Título del Modal</label>
+            <input type="text" id="editorModalPersonalizadoTituloInput" placeholder="Ej: Horario de Clases">
+            <label>Contenido (puedes usar HTML)</label>
+            <textarea id="editorModalPersonalizadoContenido" rows="6" placeholder="<p>Aquí el contenido...</p>"></textarea>
+            <p class="small-note" style="margin-top:-8px;">Puedes incluir texto, enlaces, imágenes, etc.</p>
+            <label>Color del Borde Superior (opcional)</label>
+            <input type="color" id="editorModalPersonalizadoColor" value="#f2b705">
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button onclick="guardarEdicionModalPersonalizado()" style="background:#2ed573; color:#000; flex:1;"><i class="fas fa-check"></i> Guardar Modal</button>
+                <button onclick="cerrarEditorModalPersonalizado()" class="btn-outline" style="flex:1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>© 2026 I.E.T. San José - Entorno Virtual</footer>
+
+    <!-- Script principal (módulo) -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
